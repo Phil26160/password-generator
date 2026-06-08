@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Mot de Passe Sécurisé</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --body-bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-color: #0f172a;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #15803d;
+            --strength-weak: #ef4444;
+            --strength-medium: #f97316;
+            --strength-good: #eab308;
+            --strength-strong: #10b981;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        
+        body { 
+            background-color: var(--body-bg); 
+            color: var(--text-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Conteneur de l'animation de célébration */
+        .celebration-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            display: none;
+        }
+
+        /* Structure de la carte */
+        .container { 
+            background-color: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08); 
+            width: 100%; 
+            max-width: 480px; 
+            border: 1px solid #e2e8f0; 
+            position: relative;
+            z-index: 10; /* Reste au-dessus de l'animation */
+        }
+
+        h1 { font-size: 1.5rem; margin-bottom: 20px; text-align: center; color: var(--text-color); }
+        
+        .result-container { background-color: #f8fafc; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border: 1px solid #cbd5e1; }
+        #password-display { font-family: 'Courier New', monospace; font-size: 1.2rem; font-weight: bold; letter-spacing: 1px; word-break: break-all; color: var(--text-color); }
+        #password-display.placeholder { color: var(--text-muted); font-family: inherit; font-size: 1rem; font-weight: normal; }
+        
+        .btn-copy { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 5px; transition: color 0.2s; }
+        .btn-copy:hover { color: var(--primary); }
+        
+        .strength-container { margin-bottom: 25px; }
+        .strength-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; color: var(--text-muted); }
+        #strength-text { font-weight: bold; }
+        .progress-bar-bg { background-color: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; transition: width 0.3s ease, background-color 0.3s ease; background-color: var(--strength-weak); }
+        
+        .option-group { margin-bottom: 20px; }
+        .option-group label { display: block; font-size: 0.9rem; margin-bottom: 8px; color: var(--text-muted); }
+        .range-container { display: flex; align-items: center; gap: 15px; }
+        input[type="range"] { flex: 1; cursor: pointer; }
+        .length-val { font-weight: bold; color: var(--text-color); min-width: 20px; }
+        
+        .checkbox-container { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .checkbox-label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.95rem; user-select: none; color: var(--text-color); }
+        .checkbox-label input { pointer-events: auto; cursor: pointer; width: 16px; height: 16px; }
+        
+        .btn-generate { width: 100%; background-color: var(--primary); color: white; border: none; padding: 14px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .btn-generate:hover { background-color: var(--primary-hover); }
+        
+        .toast { text-align: center; font-size: 0.85rem; color: var(--success); margin-top: 5px; height: 15px; opacity: 0; transition: opacity 0.2s; font-weight: 500; }
+
+        /* --- SYSTÈME DE CONFETTIS EN CSS PUR --- */
+        .confetti {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background-color: #f00;
+            opacity: 0;
+            top: -20px;
+            border-radius: 3px;
+            animation: fall 3s infinite linear;
+        }
+
+        @keyframes fall {
+            0% { top: -20px; transform: translateX(0) rotate(0deg); opacity: 1; }
+            100% { top: 105vh; transform: translateX(100px) rotate(360deg); opacity: 0.3; }
+        }
+
+        /* Génération de variations pour les confettis */
+        .confetti:nth-child(1) { left: 10%; background-color: #f43f5e; animation-delay: 0s; animation-duration: 2.5s; }
+        .confetti:nth-child(2) { left: 25%; background-color: #3b82f6; animation-delay: 0.5s; animation-duration: 3.2s; }
+        .confetti:nth-child(3) { left: 40%; background-color: #eab308; animation-delay: 0.2s; animation-duration: 2.8s; }
+        .confetti:nth-child(4) { left: 55%; background-color: #10b981; animation-delay: 0.7s; animation-duration: 3.5s; }
+        .confetti:nth-child(5) { left: 70%; background-color: #a855f7; animation-delay: 0.3s; animation-duration: 2.4s; }
+        .confetti:nth-child(6) { left: 85%; background-color: #f97316; animation-delay: 0.9s; animation-duration: 3.1s; }
+        .confetti:nth-child(7) { left: 95%; background-color: #06b6d4; animation-delay: 0.1s; animation-duration: 2.7s; }
+    </style>
+</head>
+<body>
+
+    <div class="celebration-bg" id="celebration-zone">
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+        <div class="confetti"></div>
+    </div>
+
+    <div class="container">
+        <h1>Générateur de Mot de Passe</h1>
+
+        <div class="result-container">
+            <span id="password-display" class="placeholder">Cliquez sur Générer...</span>
+            <button class="btn-copy" id="btn-copy" title="Copier le mot de passe">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+        </div>
+        <div class="toast" id="copy-toast">Mot de passe copié !</div>
+
+        <div class="strength-container">
+            <div class="strength-label">
+                <span>Force du mot de passe :</span>
+                <span id="strength-text">Inexistant</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+        </div>
+
+        <div class="option-group">
+            <div class="range-container">
+                <label for="length">Longueur (<span class="length-val" id="length-val">12</span>) :</label>
+                <input type="range" id="length" min="8" max="20" value="12">
+            </div>
+        </div>
+
+        <div class="option-group">
+            <label>Inclure les types de caractères :</label>
+            <div class="checkbox-container">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="minuscules" checked> Minuscules (a-z)
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="majuscules" checked> Majuscules (A-Z)
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chiffres" checked> Chiffres (0-9)
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="symboles"> Symboles (&, #, *, ...)
+                </label>
+            </div>
+        </div>
+
+        <button class="btn-generate" id="btn-generate">Générer le mot de passe</button>
+    </div>
+
+    <script>
+        const passwordDisplay = document.getElementById('password-display');
+        const btnCopy = document.getElementById('btn-copy');
+        const copyToast = document.getElementById('copy-toast');
+        const btnGenerate = document.getElementById('btn-generate');
+        const lengthInput = document.getElementById('length');
+        const lengthVal = document.getElementById('length-val');
+        
+        const cbMinuscules = document.getElementById('minuscules');
+        const cbMajuscules = document.getElementById('majuscules');
+        const cbChiffres = document.getElementById('chiffres');
+        const cbSymboles = document.getElementById('symboles');
+        
+        const progressBar = document.getElementById('progress-bar');
+        const strengthText = document.getElementById('strength-text');
+        const celebrationZone = document.getElementById('celebration-zone');
+
+        const charSets = {
+            minuscules: 'abcdefghijklmnopqrstuvwxyz',
+            majuscules: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            chiffres: '0123456789',
+            symboles: '!@#$%^&*()_+-=[]{}|;:,.<>?/'
+        };
+
+        lengthInput.addEventListener('input', (e) => {
+            lengthVal.textContent = e.target.value;
+        });
+
+        function generatePassword() {
+            let allowedChars = '';
+            let mandatoryChars = [];
+
+            if (cbMinuscules.checked) {
+                allowedChars += charSets.minuscules;
+                mandatoryChars.push(charSets.minuscules[Math.floor(Math.random() * charSets.minuscules.length)]);
+            }
+            if (cbMajuscules.checked) {
+                allowedChars += charSets.majuscules;
+                mandatoryChars.push(charSets.majuscules[Math.floor(Math.random() * charSets.majuscules.length)]);
+            }
+            if (cbChiffres.checked) {
+                allowedChars += charSets.chiffres;
+                mandatoryChars.push(charSets.chiffres[Math.floor(Math.random() * charSets.chiffres.length)]);
+            }
+            if (cbSymboles.checked) {
+                allowedChars += charSets.symboles;
+                mandatoryChars.push(charSets.symboles[Math.floor(Math.random() * charSets.symboles.length)]);
+            }
+
+            if (allowedChars === '') {
+                passwordDisplay.textContent = 'Sélectionnez une option !';
+                passwordDisplay.classList.add('placeholder');
+                updateStrengthBar('', 0);
+                triggerCelebration(false);
+                return;
+            }
+
+            const length = parseInt(lengthInput.value);
+            let password = [...mandatoryChars];
+
+            for (let i = password.length; i < length; i++) {
+                const randomIndex = Math.floor(Math.random() * allowedChars.length);
+                password.push(allowedChars[randomIndex]);
+            }
+
+            password = password.sort(() => Math.random() - 0.5).join('');
+            passwordDisplay.textContent = password;
+            passwordDisplay.classList.remove('placeholder');
+            evaluateStrength(password);
+        }
+
+        function evaluateStrength(password) {
+            let score = 0;
+            const length = password.length;
+
+            if (!password || passwordDisplay.classList.contains('placeholder')) {
+                updateStrengthBar('Inexistant', 0);
+                triggerCelebration(false);
+                return;
+            }
+
+            if (length >= 8) score += 1;
+            if (length >= 12) score += 1;
+            if (length >= 16) score += 1;
+
+            let typesCount = 0;
+            if (/[a-z]/.test(password)) typesCount++;
+            if (/[A-Z]/.test(password)) typesCount++;
+            if (/[0-9]/.test(password)) typesCount++;
+            if (/[^a-zA-Z0-9]/.test(password)) typesCount++;
+
+            score += (typesCount - 1);
+
+            const isTooSimple = /(123|abc|qwerty|azerty|0000)/i.test(password);
+            if (isTooSimple) score = Math.max(1, score - 2);
+
+            if (score <= 1) {
+                updateStrengthBar('Très Faible ❌', 20, 'var(--strength-weak)');
+                triggerCelebration(false);
+            } else if (score === 2) {
+                updateStrengthBar('Faible ⚠️', 40, 'var(--strength-weak)');
+                triggerCelebration(false);
+            } else if (score === 3) {
+                updateStrengthBar('Moyen 🇨🇭', 65, 'var(--strength-medium)');
+                triggerCelebration(false);
+            } else if (score === 4) {
+                updateStrengthBar('Bon 👍', 85, 'var(--strength-good)');
+                triggerCelebration(false);
+            } else {
+                updateStrengthBar('Excellent (Sécurisé) 💪', 100, 'var(--strength-strong)');
+                triggerCelebration(true); // Déclenche les applaudissements/confettis visuels !
+            }
+        }
+
+        function updateStrengthBar(text, width, color) {
+            strengthText.textContent = text;
+            progressBar.style.width = `${width}%`;
+            progressBar.style.backgroundColor = color || '#e2e8f0';
+        }
+
+        // Active ou désactive l'effet de fête en arrière-plan
+        function triggerCelebration(activate) {
+            if (activate) {
+                celebrationZone.style.display = 'block';
+                document.body.style.backgroundColor = '#ecfdf5'; // Un fond vert très doux de succès
+            } else {
+                celebrationZone.style.display = 'none';
+                document.body.style.backgroundColor = 'var(--body-bg)'; // Retour au gris neutre
+            }
+        }
+
+        function copyToClipboard() {
+            const password = passwordDisplay.textContent;
+            if (!password || passwordDisplay.classList.contains('placeholder')) return;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = password;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                copyToast.style.opacity = '1';
+                setTimeout(() => { copyToast.style.opacity = '0'; }, 2000);
+            } catch (err) {
+                console.error('Impossible de copier', err);
+            }
+            
+            document.body.removeChild(textarea);
+        }
+
+        btnGenerate.addEventListener('click', generatePassword);
+        btnCopy.addEventListener('click', copyToClipboard);
+    </script>
+</body>
+</html>
